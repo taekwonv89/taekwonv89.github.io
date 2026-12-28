@@ -313,7 +313,9 @@ document.querySelectorAll('[data-soon]').forEach(function(btn){
 #cw-eq i:nth-child(2){animation-delay:.18s}#cw-eq i:nth-child(3){animation-delay:.36s}
 @keyframes cweq{from{height:4px}to{height:14px}}
 #cw-player.playing #cw-eq{display:flex}
-@media(max-width:520px){#cw-player{right:12px;bottom:12px;padding:6px 12px 6px 6px}#cw-title{font-size:11.5px;max-width:150px}}
+#cw-vol{display:flex;align-items:center;gap:5px;flex:none;color:#8fa893;font-size:12px}
+#cw-volume{width:72px;accent-color:#3dff73;cursor:pointer}
+@media(max-width:520px){#cw-player{right:12px;bottom:12px;padding:6px 12px 6px 6px;gap:7px}#cw-title{font-size:11.5px;max-width:120px}#cw-volume{width:48px}}
 </style>
 <div id="cw-player" aria-label="Carter World deep house player">
   <button id="cw-toggle" aria-label="Play / Pause">▶</button>
@@ -323,9 +325,10 @@ document.querySelectorAll('[data-soon]').forEach(function(btn){
     <div id="cw-bar"><div id="cw-fill"></div></div>
   </div>
   <div id="cw-eq" aria-hidden="true"><i></i><i></i><i></i></div>
+  <label id="cw-vol" aria-label="Volume">🔊<input id="cw-volume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Volume"></label>
   <button id="cw-next" aria-label="Next track">⏭</button>
 </div>
-<audio id="cw-audio" preload="none"></audio>
+<audio id="cw-audio" preload="auto" autoplay></audio>
 <script>
 (function(){
   var tracks=[
@@ -335,15 +338,25 @@ document.querySelectorAll('[data-soon]').forEach(function(btn){
   ];
   var i=0,a=document.getElementById("cw-audio"),box=document.getElementById("cw-player"),
       btn=document.getElementById("cw-toggle"),title=document.getElementById("cw-title"),
-      fill=document.getElementById("cw-fill");
-  a.volume=.72;
-  function load(play){a.src=tracks[i].src;title.textContent=tracks[i].title;fill.style.width="0";if(play)a.play();}
+      fill=document.getElementById("cw-fill"),vol=document.getElementById("cw-volume");
+  var wantPlay=true;
+  a.volume=0.35;vol.value="0.35";
+  function tryPlay(){var p=a.play();if(p&&p.catch)p.catch(function(){});}
+  function load(play){a.src=tracks[i].src;title.textContent=tracks[i].title;fill.style.width="0";if(play)tryPlay();}
+  vol.addEventListener("input",function(){a.volume=parseFloat(vol.value);});
   btn.addEventListener("click",function(){
-    if(!a.src){load(true);return;}
-    if(a.paused)a.play();else a.pause();
+    if(!a.src){wantPlay=true;load(true);return;}
+    if(a.paused){wantPlay=true;tryPlay();}else{wantPlay=false;a.pause();}
   });
   document.getElementById("cw-next").addEventListener("click",function(){
-    i=(i+1)%tracks.length;load(!a.paused||!!a.src);
+    i=(i+1)%tracks.length;wantPlay=true;load(true);
+  });
+  document.addEventListener("pointerdown",function(e){
+    if(e.target.closest("#cw-toggle,#cw-next"))return;
+    if(wantPlay&&a.paused)tryPlay();
+  });
+  document.addEventListener("keydown",function(){
+    if(wantPlay&&a.paused)tryPlay();
   });
   a.addEventListener("play",function(){btn.textContent="❚❚";box.classList.add("playing");});
   a.addEventListener("pause",function(){btn.textContent="▶";box.classList.remove("playing");});
@@ -351,7 +364,7 @@ document.querySelectorAll('[data-soon]').forEach(function(btn){
   a.addEventListener("timeupdate",function(){
     if(a.duration)fill.style.width=(a.currentTime/a.duration*100)+"%";
   });
-  title.textContent=tracks[0].title;
+  load(true);
 })();
 </script>
 
